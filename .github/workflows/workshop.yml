@@ -19,6 +19,7 @@ jobs:
           persist-credentials: false
       - name: Install workshop service
         env:
+          WORKSHOP_OPENAI_API_KEY: ${{ secrets.WORKSHOP_OPENAI_API_KEY }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
@@ -29,4 +30,9 @@ jobs:
           printf '%s' "$SSH_PRIVATE_KEY" | base64 -d > ~/.ssh/workshop-vps
           trap 'rm -f ~/.ssh/workshop-vps' EXIT
           ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
-          git archive HEAD | ssh -i ~/.ssh/workshop-vps -o BatchMode=yes "$SSH_USER@$SSH_HOST" 'set -eu; umask 077; d=$(mktemp -d); trap "rm -rf -- $d" EXIT; cd "$d"; tar xf -; if [ "$(id -u)" = 0 ]; then sh install.sh; else sudo -n sh install.sh; fi'
+          test -n "$WORKSHOP_OPENAI_API_KEY"
+          printf 'OPENAI_API_KEY=%s\n' "$WORKSHOP_OPENAI_API_KEY" > "$RUNNER_TEMP/runtime.env"
+          git archive -o "$RUNNER_TEMP/workshop.tar" HEAD
+          tar -rf "$RUNNER_TEMP/workshop.tar" -C "$RUNNER_TEMP" runtime.env
+          trap 'rm -f ~/.ssh/workshop-vps "$RUNNER_TEMP/runtime.env" "$RUNNER_TEMP/workshop.tar"' EXIT
+          ssh -i ~/.ssh/workshop-vps -o BatchMode=yes "$SSH_USER@$SSH_HOST" 'set -eu; umask 077; d=$(mktemp -d); trap "rm -rf -- $d" EXIT; cd "$d"; tar xf -; if [ "$(id -u)" = 0 ]; then sh install.sh; else sudo -n sh install.sh; fi' < "$RUNNER_TEMP/workshop.tar"
