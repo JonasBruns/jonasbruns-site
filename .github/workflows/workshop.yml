@@ -1,0 +1,32 @@
+name: Deploy private workshop
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: deploy-private-workshop
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch private application
+        uses: actions/checkout@v4
+        with:
+          repository: JonasBruns/workshop-service
+          ref: main
+          ssh-key: ${{ secrets.WORKSHOP_READ_KEY }}
+          persist-credentials: false
+      - name: Install workshop service
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s' "$SSH_PRIVATE_KEY" | base64 -d > ~/.ssh/workshop-vps
+          trap 'rm -f ~/.ssh/workshop-vps' EXIT
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          git archive HEAD | ssh -i ~/.ssh/workshop-vps -o BatchMode=yes "$SSH_USER@$SSH_HOST" 'set -eu; umask 077; d=$(mktemp -d); trap "rm -rf -- $d" EXIT; cd "$d"; tar xf -; if [ "$(id -u)" = 0 ]; then sh install.sh; else sudo -n sh install.sh; fi'
