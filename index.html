@@ -28,7 +28,54 @@
   <meta name="twitter:image" content="https://jonasbruns.com/assets/og-card.jpg" />
 
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"Person","name":"Jonas Bruns","url":"https://jonasbruns.com","image":"https://jonasbruns.com/assets/portrait.jpg","jobTitle":"CEO at mymun; Senior Associate at Strategy&","worksFor":[{"@type":"Organization","name":"mymun","url":"https://mymun.com"},{"@type":"Organization","name":"Strategy&","url":"https://www.strategyand.pwc.com"}],"alumniOf":{"@type":"CollegeOrUniversity","name":"INSEAD"},"sameAs":["https://www.linkedin.com/in/brunsj","https://github.com/JonasBruns"]}
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ProfilePage",
+        "@id": "https://jonasbruns.com/#profilepage",
+        "url": "https://jonasbruns.com/",
+        "name": "Jonas Bruns — CEO of mymun & Strategy& consultant",
+        "inLanguage": "en",
+        "dateModified": "2026-12-13",
+        "mainEntity": { "@id": "https://jonasbruns.com/#person" }
+      },
+      {
+        "@type": "Person",
+        "@id": "https://jonasbruns.com/#person",
+        "name": "Jonas Bruns",
+        "url": "https://jonasbruns.com/",
+        "image": "https://jonasbruns.com/assets/portrait.jpg",
+        "description": "Jonas Bruns is the founder and CEO of mymun, the Model United Nations platform used by 400,000+ students across 140 countries, and a Senior Associate at Strategy&, PwC's strategy consulting business. He is a member of INSEAD's MBA Class of December 2026.",
+        "jobTitle": ["Founder & CEO, mymun", "Senior Associate, Strategy&"],
+        "worksFor": [
+          { "@id": "https://jonasbruns.com/#mymun" },
+          { "@type": "Organization", "name": "Strategy&", "url": "https://www.strategyand.pwc.com" }
+        ],
+        "alumniOf": { "@type": "CollegeOrUniversity", "name": "INSEAD", "url": "https://www.insead.edu" },
+        "knowsAbout": ["Model United Nations", "EdTech", "Digital transformation", "Product management", "Strategy consulting", "Transatlantic relations"],
+        "sameAs": [
+          "https://www.linkedin.com/in/brunsj",
+          "https://github.com/JonasBruns"
+        ],
+        "subjectOf": [
+          { "@type": "VideoObject", "name": "Every Student, One MUN (TEDx talk)", "url": "https://www.youtube.com/watch?v=L1Re9FSET7E" },
+          { "@type": "VideoObject", "name": "How AI Can Turn Model UN Ideas Into Real-World Impact (ReModelUN podcast)", "url": "https://www.youtube.com/watch?v=wwS8O8JHtIY" },
+          { "@type": "VideoObject", "name": "MUN Talks — Episode One with Jonas & Alex", "url": "https://www.youtube.com/watch?v=0QrZpP2h0T4" },
+          { "@type": "Article", "name": "When life gives you pandemics, make MUN software", "url": "https://www.linkedin.com/pulse/when-life-gives-you-pandemics-make-mun-software-mymun/" },
+          { "@type": "Article", "name": "The day we returned to school", "url": "https://mymun.com/blog/the-day-we-returned-to-school-training-teachers-to-kick-start-mun-clubs-and-classes" }
+        ]
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://jonasbruns.com/#mymun",
+        "name": "mymun",
+        "url": "https://mymun.com",
+        "description": "The platform Model United Nations conferences and participants run on: registration, conference management and more.",
+        "founder": { "@id": "https://jonasbruns.com/#person" }
+      }
+    ]
+  }
   </script>
 
   <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
@@ -365,6 +412,17 @@ picture { display: contents; }
   text-underline-offset: 2px;
 }
 .site-footer a:hover { text-decoration-color: var(--ink); }
+/* Plain-language bio: a quotable fact line for search engines and AI answers. */
+.site-footer .footer-bio {
+  flex-basis: 100%;                          /* own row, so the © line sits below */
+  padding-inline-end: max(0px, 100% - 60ch); /* keep the text measure readable */
+  margin: 0 0 .4rem;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+  font-size: .8rem;
+  line-height: 1.5;
+}
 
 /* ---- motion --------------------------------------------------------------- */
 
@@ -648,10 +706,10 @@ picture { display: contents; }
           I'm a Senior Associate at <a href="https://www.strategyand.pwc.com">Strategy&amp;</a>
           and the founder &amp; CEO of <a href="https://mymun.com">mymun</a> — the Model UN platform
           I started coding in a garage, now used by 400,000+ students across 140 countries.
-          Currently an MBA candidate at INSEAD.
+          INSEAD MBA, Class of December 2026.
         </p>
         <!-- TODO: keep this "Now" line fresh -->
-        <p class="now rise" style="--d:3"><span class="now-dot"></span><span class="now-label">Now</span>&nbsp;In Shanghai on exchange at CEIBS for my INSEAD MBA — and perpetually over-caffeinated.</p>
+        <p class="now rise" style="--d:3"><span class="now-dot"></span><span class="now-label">Now</span>&nbsp;Heading back to Vienna and Strategy&amp; — and perpetually over-caffeinated.</p>
         <div class="hero-actions rise" style="--d:4">
           <a class="btn" href="#contact">Say hello</a>
           <a class="btn-text" href="#work">See what I do →</a>
@@ -680,10 +738,9 @@ picture { display: contents; }
       <div class="sec-head"><span class="sec-no">01</span><h2>About</h2></div>
       <div class="sec-body">
         <p class="prose">
-          Currently pursuing an MBA at INSEAD (Class of Dec 2026), now on exchange at CEIBS in
-          Shanghai, while on educational leave
-          from Strategy&amp;, where I work as a Senior Associate. There I've contributed to
-          projects such as a €10bn business case for an AI Gigafactory and an economic strategy
+          I'm a Senior Associate at Strategy&amp; in Vienna and part of INSEAD's MBA Class of
+          December 2026, with an exchange at CEIBS in Shanghai along the way. At Strategy&amp;
+          I've contributed to projects such as a €10bn business case for an AI Gigafactory and an economic strategy
           for EXPO Berlin 2035 that gained national media attention. My work focuses on digital
           transformation, product management, and consulting.
         </p>
@@ -715,8 +772,7 @@ picture { display: contents; }
         <ol class="worklist">
           <li class="work-item">
             <h3>Strategy&amp;</h3>
-            <p>Senior Associate at PwC's strategy consulting arm (currently on educational
-              leave for the MBA). My work spans digital transformation and product — recently a
+            <p>Senior Associate at PwC's strategy consulting arm, based in Vienna. My work spans digital transformation and product — recently a
               €10bn business case for an AI Gigafactory and the economic strategy behind Berlin's
               EXPO 2035 bid, which drew national media coverage.</p>
             <a class="go" href="https://www.strategyand.pwc.com">strategyand.pwc.com →</a>
@@ -839,6 +895,10 @@ picture { display: contents; }
   </div>
 
   <footer class="site-footer">
+    <p class="footer-bio">Jonas Bruns is the founder and CEO of mymun, the Model United Nations
+      platform used by 400,000+ students across 140 countries, and a Senior Associate at
+      Strategy&amp;, PwC's strategy consulting business. He is a member of INSEAD's MBA Class
+      of December 2026.</p>
     <span>© <span id="year">2026</span> Jonas Bruns · <a href="/impressum.html">Impressum</a> · <a href="/datenschutz.html">Datenschutz</a></span>
     <span><a href="/how-this-was-built.html">Built with more enthusiasm than necessary.</a></span>
   </footer>

@@ -1,0 +1,30 @@
+# Jonas Bruns
+
+> Jonas Bruns is the founder and CEO of mymun, the Model United Nations platform used by 400,000+ students across 140 countries, and a Senior Associate at Strategy&, PwC's strategy consulting business. He is a member of INSEAD's MBA Class of December 2026.
+
+## Key facts
+
+- **mymun** (https://mymun.com): founder & CEO. The platform Model UN conferences and participants run on: 400,000+ users, 11,000+ conferences, 140 countries. Started as software built for a conference cancelled in 2020.
+- **Strategy&** (PwC): Senior Associate, based in Vienna. Work in digital transformation and product, including a €10bn business case for an AI Gigafactory and the economic strategy for Berlin's EXPO 2035 bid.
+- **INSEAD**: MBA, Class of December 2026, including an exchange at CEIBS in Shanghai.
+- **German American Conference** at the Harvard Kennedy School: host and former head of communications.
+- **Aurel Steinert Stiftung**: helps run the foundation (sustainability startup prizes at KIT, a Student Innovation Lab, Model UN programs).
+
+## Talks & media
+
+- [Every Student, One MUN (TEDx talk)](https://www.youtube.com/watch?v=L1Re9FSET7E)
+- [How AI Can Turn Model UN Ideas Into Real-World Impact (ReModelUN podcast)](https://www.youtube.com/watch?v=wwS8O8JHtIY)
+- [MUN Talks — Episode One](https://www.youtube.com/watch?v=0QrZpP2h0T4)
+- [#tothemun, mymun's podcast](https://open.spotify.com/show/5dIA6ppntsVoRZxWYkTexS)
+
+## Writing
+
+- [When life gives you pandemics, make MUN software](https://www.linkedin.com/pulse/when-life-gives-you-pandemics-make-mun-software-mymun/)
+- [The day we returned to school](https://mymun.com/blog/the-day-we-returned-to-school-training-teachers-to-kick-start-mun-clubs-and-classes)
+
+## Links
+
+- Homepage: https://jonasbruns.com/
+- LinkedIn: https://www.linkedin.com/in/brunsj
+- GitHub: https://github.com/JonasBruns
+- How this site was built: https://jonasbruns.com/how-this-was-built.html

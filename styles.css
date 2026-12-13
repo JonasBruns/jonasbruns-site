@@ -315,6 +315,17 @@ picture { display: contents; }
   text-underline-offset: 2px;
 }
 .site-footer a:hover { text-decoration-color: var(--ink); }
+/* Plain-language bio: a quotable fact line for search engines and AI answers. */
+.site-footer .footer-bio {
+  flex-basis: 100%;                          /* own row, so the © line sits below */
+  padding-inline-end: max(0px, 100% - 60ch); /* keep the text measure readable */
+  margin: 0 0 .4rem;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+  font-size: .8rem;
+  line-height: 1.5;
+}
 
 /* ---- motion --------------------------------------------------------------- */
 
