@@ -1,0 +1,61 @@
+# Temporary: deletes the retired WhatsApp app's leftover data on the VPS. Removed once done.
+name: Delete WhatsApp app data
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        type: choice
+        options: [list, delete]
+        default: list
+permissions: {}
+concurrency:
+  group: retire-whatsapp
+  cancel-in-progress: false
+jobs:
+  run:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Run on VPS
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          PHASE: ${{ inputs.phase }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s' "$SSH_PRIVATE_KEY" | base64 -d > ~/.ssh/key
+          trap 'rm -f ~/.ssh/key' EXIT
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          case "$PHASE" in list|delete) ;; *) exit 1 ;; esac
+          cat > "$RUNNER_TEMP/remote.sh" <<'REMOTE'
+          set -eu
+          phase=$1
+          cd /opt/whatsapp-mcp
+          vols='whatsapp-mcp_bridge_data whatsapp-mcp_webapp_state'
+          imgs='whatsapp-mcp-bridge whatsapp-mcp-webapp'
+          [ "$(git rev-parse --short=7 HEAD)" = 5bc4126 ] || { echo "unexpected checkout, nothing deleted"; exit 1; }
+          show() {
+            for v in $vols; do
+              if docker volume inspect "$v" >/dev/null 2>&1; then echo "volume $v: present, used by $(docker ps -aq --filter volume=$v | wc -l) containers"; else echo "volume $v: gone"; fi
+            done
+            for i in $imgs; do echo "image $i: $(docker images -q "$i" | wc -l)"; done
+            echo "other volumes with a related name: $(docker volume ls -q | grep -iE 'whats|triage|bridge' | grep -vxE 'whatsapp-mcp_(bridge_data|webapp_state|caddy_data|caddy_config)' | wc -l)"
+            echo "leftover files in the checkout:"; git clean -ndx | sed 's/^/  /'
+            echo "stashes: $(git stash list | wc -l)"
+          }
+          show
+          [ "$phase" = delete ] || exit 0
+          echo "--- deleting"
+          for v in $vols; do docker volume inspect "$v" >/dev/null 2>&1 && docker volume rm "$v" >/dev/null; done
+          for i in $imgs; do ids=$(docker images -q "$i" | sort -u); [ -z "$ids" ] || docker rmi $ids >/dev/null || echo "could not remove image $i"; done
+          git clean -fdxq
+          git stash clear
+          echo "--- after"; show
+          echo "caddy volumes kept: $(docker volume ls -q | grep -cxE 'whatsapp-mcp_(caddy_data|caddy_config)' || true)"
+          echo "running: $(docker ps --format '{{.Names}}' | grep -cxE 'triage-caddy|ceibs-coffee' || true) of 2"
+          REMOTE
+          ssh -i ~/.ssh/key -o BatchMode=yes "$SSH_USER@$SSH_HOST" "if [ \"\$(id -u)\" = 0 ]; then sh -s $PHASE; else sudo -n sh -s $PHASE; fi" < "$RUNNER_TEMP/remote.sh"
