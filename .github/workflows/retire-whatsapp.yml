@@ -1,0 +1,86 @@
+# Temporary: retires the old WhatsApp app on the VPS. Removed again once done.
+# This repo is public, so the steps print only yes/no results. No data is deleted.
+name: Retire WhatsApp app
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        type: choice
+        options: [preflight, takedown]
+        default: preflight
+permissions: {}
+concurrency:
+  group: retire-whatsapp
+  cancel-in-progress: false
+jobs:
+  run:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Run on VPS
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          PHASE: ${{ inputs.phase }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s' "$SSH_PRIVATE_KEY" | base64 -d > ~/.ssh/key
+          trap 'rm -f ~/.ssh/key' EXIT
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          case "$PHASE" in preflight|takedown) ;; *) exit 1 ;; esac
+          cat > "$RUNNER_TEMP/remote.sh" <<'REMOTE'
+          set -eu
+          phase=$1
+          export GIT_TERMINAL_PROMPT=0
+          cd /opt/whatsapp-mcp
+          yn() { if eval "$2" >/dev/null 2>&1; then echo "$1: yes"; else echo "$1: NO"; return 1; fi; }
+          label() { docker inspect triage-caddy --format "{{index .Config.Labels \"com.docker.compose.$1\"}}"; }
+          known_caddyfile() { h=$(git hash-object Caddyfile); for c in HEAD origin/main~1 origin/main~2; do [ "$h" = "$(git rev-parse "$c:Caddyfile")" ] && return 0; done; return 1; }
+          bad=0
+          yn "docker usable" 'docker ps' || bad=1
+          yn "remote is the expected repo" 'git remote get-url origin | grep -q "JonasBruns/whatsapp-triage"' || bad=1
+          yn "on main" '[ "$(git rev-parse --abbrev-ref HEAD)" = main ]' || bad=1
+          yn "fetch works" 'git fetch -q origin main' || bad=1
+          yn "target is the trimmed commit" '[ "$(git rev-parse --short=7 origin/main)" = 5bc4126 ]' || bad=1
+          yn "can fast-forward" 'git merge-base --is-ancestor HEAD origin/main' || bad=1
+          yn "live Caddyfile matches a known version" known_caddyfile || bad=1
+          yn "compose project as expected" '[ "$(label project)" = whatsapp-mcp ] && [ "$(label project.working_dir)" = /opt/whatsapp-mcp ]' || bad=1
+          yn "workshop running" 'docker ps --format "{{.Names}}" | grep -qx ceibs-coffee' || bad=1
+          echo "modified tracked files: $(git status --porcelain --untracked-files=no | wc -l)"
+          echo "project containers: $(docker ps -a --filter label=com.docker.compose.project=whatsapp-mcp --format '{{.Names}}' | sort | tr '\n' ' ')"
+          echo "app volumes present: $(docker volume ls -q | grep -cxE 'whatsapp-mcp_(bridge_data|webapp_state)' || true)"
+          [ "$bad" = 0 ] || { echo "PREFLIGHT FAILED, nothing changed"; exit 1; }
+          echo "PREFLIGHT OK"
+          [ "$phase" = takedown ] || exit 0
+
+          prev=$(git rev-parse HEAD); stashed=0
+          if [ -n "$(git status --porcelain --untracked-files=no)" ]; then git stash -q; stashed=1; fi
+          restore() {
+            echo "ROLLING BACK"
+            git reset -q --hard "$prev"
+            [ "$stashed" = 0 ] || git stash pop -q
+            docker compose up -d --force-recreate >/dev/null 2>&1 && echo "rolled back"
+            exit 1
+          }
+          git merge -q --ff-only origin/main || restore
+          docker compose run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 || { echo "config invalid"; restore; }
+          docker compose up -d --force-recreate --remove-orphans caddy >/dev/null 2>&1 || restore
+          ok=0
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            sleep 2; ok=1
+            for p in / /agent/ /ceibs/ /datenschutz.html; do
+              curl -fsS -m 10 -o /dev/null "https://jonasbruns.com$p" 2>/dev/null || ok=0
+            done
+            [ "$ok" = 0 ] || break
+          done
+          [ "$ok" = 1 ] || { echo "site check failed"; restore; }
+          echo "site, /agent and /ceibs: ok"
+          echo "project containers: $(docker ps -a --filter label=com.docker.compose.project=whatsapp-mcp --format '{{.Names}}' | sort | tr '\n' ' ')"
+          echo "app volumes kept: $(docker volume ls -q | grep -cxE 'whatsapp-mcp_(bridge_data|webapp_state)' || true)"
+          echo "TAKEDOWN OK"
+          REMOTE
+          ssh -i ~/.ssh/key -o BatchMode=yes "$SSH_USER@$SSH_HOST" "if [ \"\$(id -u)\" = 0 ]; then sh -s $PHASE; else sudo -n sh -s $PHASE; fi" < "$RUNNER_TEMP/remote.sh"
