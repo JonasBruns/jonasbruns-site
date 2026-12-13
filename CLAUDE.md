@@ -34,9 +34,10 @@ python -m http.server 8000
 
 ## Hosting & deploy
 
-Served by the **single Caddy instance already running on the Hetzner VPS** — the one in
-the `whatsapp-mcp` triage stack. That Caddy owns ports 80/443 on the box, so it is the
-edge for every site on it, including this one.
+Served by the **single Caddy instance on the Hetzner VPS** (container `triage-caddy`). It
+owns ports 80/443 on the box, so it is the edge for every site on it, including this one.
+The names are left over from a WhatsApp app that shared the stack until it was retired on
+2026-12-13.
 
 **Infra facts:**
 - **VPS:** Hetzner, Ubuntu 26.04, public IP **168.119.247.89**.
@@ -46,24 +47,20 @@ edge for every site on it, including this one.
 
 **Deploy flow:**
 1. This repo is cloned on the VPS at **`/opt/jonasbruns-site`**.
-2. Push to `origin main` here → on the VPS `cd /opt/jonasbruns-site && git pull`.
+2. Push to `origin main` here → a GitHub Action runs `git pull` there.
 3. No restart needed — Caddy serves the files live.
 
 **⚠️ Cross-repo coupling (important):** the *serving config* for this site does NOT live
-in this repo. It lives in the **`whatsapp-mcp` repo** (`/opt/whatsapp-mcp`), which holds
-the shared `Caddyfile` and `docker-compose.yml`. Serving this site requires, in that repo:
-- a Caddy site block:
-  ```
-  jonasbruns.com, www.jonasbruns.com {
-      root * /srv/jonasbruns-site
-      file_server
-      encode gzip
-  }
-  ```
-- a read-only bind-mount of the site into the caddy container, in `docker-compose.yml`:
-  ```
-  - /opt/jonasbruns-site:/srv/jonasbruns-site:ro
-  ```
-- then `docker compose up -d caddy` to reload.
+in this repo. It lives in the private **`whatsapp-triage` repo** (checked out on the VPS at
+`/opt/whatsapp-mcp`), which now holds only the shared `Caddyfile` and `docker-compose.yml`.
+There, the Caddyfile has the `jonasbruns.com` site block (static files, cache headers, the
+`/ceibs` route, and a `hide` list that keeps `.git`, docs and tooling from being served), and
+the compose file bind-mounts `/opt/jonasbruns-site` read-only into the container.
 
-So: **content changes** = this repo. **Serving/TLS/routing changes** = the `whatsapp-mcp` repo's Caddyfile.
+To deploy a serving change, push it there, then on the VPS:
+```
+cd /opt/whatsapp-mcp && git pull --ff-only && docker compose up -d --force-recreate caddy
+```
+`--force-recreate` is needed because `git pull` replaces the bind-mounted Caddyfile.
+
+So: **content changes** = this repo. **Serving/TLS/routing changes** = the `whatsapp-triage` repo's Caddyfile.
